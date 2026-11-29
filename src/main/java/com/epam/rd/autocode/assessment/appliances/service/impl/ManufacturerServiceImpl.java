@@ -1,5 +1,6 @@
 package com.epam.rd.autocode.assessment.appliances.service.impl;
 
+import com.epam.rd.autocode.assessment.appliances.aspect.Loggable;
 import com.epam.rd.autocode.assessment.appliances.dto.ManufacturerDto;
 import com.epam.rd.autocode.assessment.appliances.exception.BusinessRuleException;
 import com.epam.rd.autocode.assessment.appliances.exception.DuplicateResourceException;
@@ -13,6 +14,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -59,6 +61,8 @@ public class ManufacturerServiceImpl implements ManufacturerService {
 
     @Override
     @Transactional
+    @Loggable
+    @PreAuthorize("hasAnyRole('EMPLOYEE', 'ADMIN')")
     public ManufacturerDto create(ManufacturerDto dto) {
         String normalizedName = dto.getName().trim();
         if (manufacturerRepository.existsByNameIgnoreCase(normalizedName)) {
@@ -69,12 +73,13 @@ public class ManufacturerServiceImpl implements ManufacturerService {
                 .name(normalizedName)
                 .build();
         Manufacturer saved = manufacturerRepository.save(manufacturer);
-        log.info("Created manufacturer id={} name='{}'", saved.getId(), saved.getName());
         return modelMapper.map(saved, ManufacturerDto.class);
     }
 
     @Override
     @Transactional
+    @Loggable
+    @PreAuthorize("hasAnyRole('EMPLOYEE', 'ADMIN')")
     public ManufacturerDto update(Long id, ManufacturerDto dto) {
         Manufacturer manufacturer = getManufacturerOrThrow(id);
         String normalizedName = dto.getName().trim();
@@ -84,12 +89,13 @@ public class ManufacturerServiceImpl implements ManufacturerService {
 
         manufacturer.setName(normalizedName);
         Manufacturer saved = manufacturerRepository.save(manufacturer);
-        log.info("Updated manufacturer id={} name='{}'", saved.getId(), saved.getName());
         return modelMapper.map(saved, ManufacturerDto.class);
     }
 
     @Override
     @Transactional
+    @Loggable
+    @PreAuthorize("hasAnyRole('EMPLOYEE', 'ADMIN')")
     public void deleteById(Long id) {
         if (!manufacturerRepository.existsById(id)) {
             throw new ResourceNotFoundException("Manufacturer not found with id: " + id);
@@ -98,7 +104,6 @@ public class ManufacturerServiceImpl implements ManufacturerService {
             throw new BusinessRuleException("Cannot delete manufacturer id=" + id + " because it is referenced by appliances");
         }
         manufacturerRepository.deleteById(id);
-        log.info("Deleted manufacturer id={}", id);
     }
 
     private Manufacturer getManufacturerOrThrow(Long id) {

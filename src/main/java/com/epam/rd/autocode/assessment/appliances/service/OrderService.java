@@ -11,6 +11,8 @@ public interface OrderService {
 
     Page<OrderDto> findAll(Long clientId, Long employeeId, Boolean approved, Pageable pageable);
 
+    Page<OrderDto> findAll(String keyword, Long clientId, Long employeeId, Boolean approved, Pageable pageable);
+
     Page<OrderDto> findByClientId(Long clientId, Pageable pageable);
 
     Page<OrderDto> findByEmployeeId(Long employeeId, Pageable pageable);
@@ -21,7 +23,11 @@ public interface OrderService {
 
     OrderDto addOrUpdateRow(Long orderId, OrderRowDto rowDto);
 
+    OrderDto updateRowQuantity(Long orderId, Long rowId, Long quantity);
+
     OrderDto removeRow(Long orderId, Long rowId);
+
+    OrderDto assignEmployee(Long orderId, Long employeeId);
 
     OrderDto approve(Long orderId, Long employeeId);
 

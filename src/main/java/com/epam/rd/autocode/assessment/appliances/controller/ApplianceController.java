@@ -60,6 +60,11 @@ public class ApplianceController {
         return "appliance/newAppliance";
     }
 
+    @GetMapping("/add-appliance")
+    public String redirectCreateForm() {
+        return "redirect:/appliances/add";
+    }
+
     @PostMapping("/add-appliance")
     public String create(@Valid @ModelAttribute("appliance") ApplianceFormDto dto,
                          BindingResult bindingResult,

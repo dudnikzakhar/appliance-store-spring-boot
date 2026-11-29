@@ -1,11 +1,10 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 <body>
-
-    <footer th:fragment="footer" class="footer fixed-bottom text-center">
-        <div>
-            <span class="text-center">© 2024 EPAM Test project</span>
-        </div>
-    </footer>
+<footer th:fragment="footer" class="border-top mt-5 py-3 text-center text-muted small">
+    <div class="container">
+        <span th:text="#{footer.copyright}">Appliance Store</span>
+    </div>
+</footer>
 </body>
 </html>

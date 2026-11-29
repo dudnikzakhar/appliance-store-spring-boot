@@ -1,5 +1,6 @@
 package com.epam.rd.autocode.assessment.appliances.service.impl;
 
+import com.epam.rd.autocode.assessment.appliances.aspect.Loggable;
 import com.epam.rd.autocode.assessment.appliances.dto.ApplianceDto;
 import com.epam.rd.autocode.assessment.appliances.dto.ApplianceFilterDto;
 import com.epam.rd.autocode.assessment.appliances.dto.ApplianceFormDto;
@@ -19,6 +20,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -81,6 +83,8 @@ public class ApplianceServiceImpl implements ApplianceService {
 
     @Override
     @Transactional
+    @Loggable
+    @PreAuthorize("hasAnyRole('EMPLOYEE', 'ADMIN')")
     public ApplianceDto create(ApplianceFormDto dto) {
         Manufacturer manufacturer = getManufacturerOrThrow(dto.getManufacturerId());
         Appliance appliance = modelMapper.map(dto, Appliance.class);
@@ -88,12 +92,13 @@ public class ApplianceServiceImpl implements ApplianceService {
         appliance.setManufacturer(manufacturer);
 
         Appliance saved = applianceRepository.save(appliance);
-        log.info("Created appliance id={} name='{}'", saved.getId(), saved.getName());
         return modelMapper.map(saved, ApplianceDto.class);
     }
 
     @Override
     @Transactional
+    @Loggable
+    @PreAuthorize("hasAnyRole('EMPLOYEE', 'ADMIN')")
     public ApplianceDto update(Long id, ApplianceFormDto dto) {
         Appliance existing = getApplianceOrThrow(id);
         Manufacturer manufacturer = getManufacturerOrThrow(dto.getManufacturerId());
@@ -103,12 +108,13 @@ public class ApplianceServiceImpl implements ApplianceService {
         existing.setManufacturer(manufacturer);
 
         Appliance saved = applianceRepository.save(existing);
-        log.info("Updated appliance id={} name='{}'", saved.getId(), saved.getName());
         return modelMapper.map(saved, ApplianceDto.class);
     }
 
     @Override
     @Transactional
+    @Loggable
+    @PreAuthorize("hasAnyRole('EMPLOYEE', 'ADMIN')")
     public void deleteById(Long id) {
         if (!applianceRepository.existsById(id)) {
             throw new ResourceNotFoundException("Appliance not found with id: " + id);
@@ -117,7 +123,6 @@ public class ApplianceServiceImpl implements ApplianceService {
             throw new BusinessRuleException("Cannot delete appliance id=" + id + " because it is part of an existing order");
         }
         applianceRepository.deleteById(id);
-        log.info("Deleted appliance id={}", id);
     }
 
     private Appliance getApplianceOrThrow(Long id) {
@@ -132,7 +137,7 @@ public class ApplianceServiceImpl implements ApplianceService {
 
     private Pageable buildPageable(ApplianceFilterDto filter) {
         int page = Math.max(0, filter.getPage());
-        int size = filter.getSize() < 1 ? 12 : Math.min(filter.getSize(), 100);
+        int size = filter.getSize() < 1 ? 10 : Math.min(filter.getSize(), 100);
         String sortBy = ALLOWED_SORT_FIELDS.contains(filter.getSortBy()) ? filter.getSortBy() : "id";
         Sort.Direction direction = "asc".equalsIgnoreCase(filter.getSortDir())
                 ? Sort.Direction.ASC

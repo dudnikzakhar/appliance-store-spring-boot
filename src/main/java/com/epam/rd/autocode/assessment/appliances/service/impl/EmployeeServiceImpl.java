@@ -16,6 +16,7 @@ import org.modelmapper.ModelMapper;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,6 +32,7 @@ public class EmployeeServiceImpl implements EmployeeService {
     private final EmployeeRepository employeeRepository;
     private final UserRepository userRepository;
     private final OrdersRepository ordersRepository;
+    private final PasswordEncoder passwordEncoder;
     private final ModelMapper modelMapper;
 
     @Override
@@ -71,11 +73,10 @@ public class EmployeeServiceImpl implements EmployeeService {
             throw new DuplicateResourceException("User with email '" + normalizedEmail + "' already exists");
         }
 
-        // TODO: Encode password with PasswordEncoder
         Employee employee = Employee.builder()
                 .name(dto.getName().trim())
                 .email(normalizedEmail)
-                .passwordHash(dto.getPassword())
+                .password(passwordEncoder.encode(dto.getPassword()))
                 .department(dto.getDepartment().trim())
                 .build();
 

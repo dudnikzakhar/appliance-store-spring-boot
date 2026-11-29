@@ -1,20 +1,73 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
     <meta charset="UTF-8">
-    <!-- Latest compiled and minified CSS -->
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-
-    <!-- Latest compiled JavaScript -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-    <title>Title</title>
+    <title th:text="#{shop.name}">Appliance Store</title>
 </head>
-<body>
-<header>
-    <div th:insert="~{menunavy::navy}"></div>
-</header>
-<main>
-    <h1>Main content</h1>
+<body class="bg-light">
+<header th:insert="~{menunavy::navy}"></header>
+<main class="container py-4">
+    <div class="p-4 p-md-5 mb-4 bg-white rounded-3 shadow-sm border">
+        <h1 class="display-6 fw-bold" th:text="#{home.welcome}">Welcome to Appliance Store</h1>
+        <p class="lead text-muted mb-3" th:text="#{home.subtitle}"></p>
+        <div sec:authorize="isAnonymous()">
+            <p class="mb-3" th:text="#{home.signInPrompt}"></p>
+            <a th:href="@{/login}" class="btn btn-primary me-2" th:text="#{auth.login}">Sign In</a>
+            <a th:href="@{/register}" class="btn btn-outline-primary" th:text="#{auth.register}">Register</a>
+        </div>
+    </div>
+
+    <div class="row g-3" sec:authorize="isAuthenticated()">
+        <div class="col-md-4">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <h5 class="card-title" th:text="#{appliances.menu.name}">Appliances</h5>
+                    <p class="card-text text-muted" th:text="#{home.card.appliances.desc}"></p>
+                    <a th:href="@{/appliances}" class="btn btn-sm btn-primary" th:text="#{appliances.menu.name}"></a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <h5 class="card-title" th:text="#{order.menu.name}">Orders</h5>
+                    <p class="card-text text-muted" th:text="#{home.card.orders.desc}"></p>
+                    <a th:href="@{/orders}" class="btn btn-sm btn-primary" th:text="#{order.menu.name}"></a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4" sec:authorize="hasAnyRole('EMPLOYEE','ADMIN')">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <h5 class="card-title" th:text="#{manufacturers.menu.name}">Manufacturers</h5>
+                    <p class="card-text text-muted" th:text="#{home.card.manufacturers.desc}"></p>
+                    <a th:href="@{/manufacturers}" class="btn btn-sm btn-primary" th:text="#{manufacturers.menu.name}"></a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4" sec:authorize="hasAnyRole('EMPLOYEE','ADMIN')">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <h5 class="card-title" th:text="#{clients.menu.name}">Clients</h5>
+                    <p class="card-text text-muted" th:text="#{home.card.clients.desc}"></p>
+                    <a th:href="@{/clients}" class="btn btn-sm btn-primary" th:text="#{clients.menu.name}"></a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4" sec:authorize="hasAnyRole('EMPLOYEE','ADMIN')">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <h5 class="card-title" th:text="#{employees.menu.name}">Employees</h5>
+                    <p class="card-text text-muted" th:text="#{home.card.employees.desc}"></p>
+                    <a th:href="@{/employees}" class="btn btn-sm btn-primary" th:text="#{employees.menu.name}"></a>
+                </div>
+            </div>
+        </div>
+    </div>
 </main>
 <div th:insert="~{footer::footer}"></div>
 </body>

@@ -41,6 +41,11 @@ public class ClientController {
         return "client/newClient";
     }
 
+    @GetMapping("/add-client")
+    public String redirectCreateForm() {
+        return "redirect:/clients/add";
+    }
+
     @PostMapping("/add-client")
     public String create(@Valid @ModelAttribute("client") ClientRegistrationDto dto,
                          BindingResult bindingResult,

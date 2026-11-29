@@ -41,6 +41,11 @@ public class EmployeeController {
         return "employee/newEmployee";
     }
 
+    @GetMapping("/add-employee")
+    public String redirectCreateForm() {
+        return "redirect:/employees/add";
+    }
+
     @PostMapping("/add-employee")
     public String create(@Valid @ModelAttribute("employee") EmployeeCreateDto dto,
                          BindingResult bindingResult,

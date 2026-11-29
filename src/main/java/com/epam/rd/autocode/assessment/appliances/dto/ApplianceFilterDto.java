@@ -35,7 +35,7 @@ public class ApplianceFilterDto {
     @Min(value = 1, message = "{validation.filter.size.min}")
     @Max(value = 100, message = "{validation.filter.size.max}")
     @Builder.Default
-    private int size = 12;
+    private int size = 10;
 
     @Builder.Default
     private String sortBy = "id";

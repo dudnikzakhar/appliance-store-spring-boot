@@ -1,5 +1,6 @@
 package com.epam.rd.autocode.assessment.appliances.service.impl;
 
+import com.epam.rd.autocode.assessment.appliances.aspect.Loggable;
 import com.epam.rd.autocode.assessment.appliances.dto.OrderDto;
 import com.epam.rd.autocode.assessment.appliances.dto.OrderRowDto;
 import com.epam.rd.autocode.assessment.appliances.exception.BusinessRuleException;
@@ -20,6 +21,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -46,7 +48,12 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     public Page<OrderDto> findAll(Long clientId, Long employeeId, Boolean approved, Pageable pageable) {
-        return ordersRepository.findAll(OrderSpecification.withFilters(clientId, employeeId, approved), pageable)
+        return findAll(null, clientId, employeeId, approved, pageable);
+    }
+
+    @Override
+    public Page<OrderDto> findAll(String keyword, Long clientId, Long employeeId, Boolean approved, Pageable pageable) {
+        return ordersRepository.findAll(OrderSpecification.withFilters(keyword, clientId, employeeId, approved), pageable)
                 .map(order -> modelMapper.map(order, OrderDto.class));
     }
 
@@ -133,6 +140,27 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     @Transactional
+    @Loggable
+    @PreAuthorize("hasAnyRole('EMPLOYEE', 'ADMIN')")
+    public OrderDto updateRowQuantity(Long orderId, Long rowId, Long quantity) {
+        if (quantity == null || quantity <= 0) {
+            throw new BusinessRuleException("Quantity must be a positive number");
+        }
+        Orders order = getOrderWithDetailsOrThrow(orderId);
+        ensureOrderIsModifiable(order);
+
+        OrderRow row = order.getOrderRowSet().stream()
+                .filter(r -> Objects.equals(r.getId(), rowId))
+                .findFirst()
+                .orElseThrow(() -> new ResourceNotFoundException("OrderRow id=" + rowId + " not found in order id=" + orderId));
+
+        row.changeQuantity(quantity);
+        Orders saved = ordersRepository.save(order);
+        return modelMapper.map(saved, OrderDto.class);
+    }
+
+    @Override
+    @Transactional
     public OrderDto removeRow(Long orderId, Long rowId) {
         Orders order = getOrderWithDetailsOrThrow(orderId);
         ensureOrderIsModifiable(order);
@@ -149,6 +177,25 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     @Transactional
+    @Loggable
+    @PreAuthorize("hasAnyRole('EMPLOYEE', 'ADMIN')")
+    public OrderDto assignEmployee(Long orderId, Long employeeId) {
+        if (employeeId == null) {
+            throw new BusinessRuleException("Employee must be selected to assign to order id=" + orderId);
+        }
+        Orders order = getOrderWithDetailsOrThrow(orderId);
+        ensureOrderIsModifiable(order);
+        Employee employee = employeeRepository.findById(employeeId)
+                .orElseThrow(() -> new ResourceNotFoundException("Employee not found with id: " + employeeId));
+        order.setEmployee(employee);
+        Orders saved = ordersRepository.save(order);
+        return modelMapper.map(saved, OrderDto.class);
+    }
+
+    @Override
+    @Transactional
+    @Loggable
+    @PreAuthorize("hasAnyRole('EMPLOYEE', 'ADMIN')")
     public OrderDto approve(Long orderId, Long employeeId) {
         Orders order = getOrderWithDetailsOrThrow(orderId);
         if (order.getOrderRowSet() == null || order.getOrderRowSet().isEmpty()) {
@@ -159,19 +206,22 @@ public class OrderServiceImpl implements OrderService {
                     .orElseThrow(() -> new ResourceNotFoundException("Employee not found with id: " + employeeId));
             order.setEmployee(employee);
         }
+        if (order.getEmployee() == null) {
+            throw new BusinessRuleException("Cannot approve order id=" + orderId + " without an assigned employee");
+        }
         order.setApproved(true);
         Orders saved = ordersRepository.save(order);
-        log.info("Approved order id={} by employeeId={}", orderId, employeeId);
         return modelMapper.map(saved, OrderDto.class);
     }
 
     @Override
     @Transactional
+    @Loggable
+    @PreAuthorize("hasAnyRole('EMPLOYEE', 'ADMIN')")
     public OrderDto unapprove(Long orderId) {
         Orders order = getOrderWithDetailsOrThrow(orderId);
         order.setApproved(false);
         Orders saved = ordersRepository.save(order);
-        log.info("Unapproved order id={}", orderId);
         return modelMapper.map(saved, OrderDto.class);
     }
 

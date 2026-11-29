@@ -1,0 +1,44 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: appliance-store-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-appliance_store}
+      POSTGRES_USER: ${POSTGRES_USER:-appliance_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-appliance_pass}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-appliance_user} -d ${POSTGRES_DB:-appliance_store}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: appliance-store-app
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-appliance_store}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-appliance_user}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-appliance_pass}
+      JPA_DDL_AUTO: ${JPA_DDL_AUTO:-update}
+      SQL_INIT_MODE: ${SQL_INIT_MODE:-always}
+      APP_JWT_SECRET: ${APP_JWT_SECRET:-change-this-production-jwt-secret-key-32-chars-min!}
+      APP_JWT_EXPIRATION_MS: ${APP_JWT_EXPIRATION_MS:-3600000}
+      APP_JWT_COOKIE_SECURE: ${APP_JWT_COOKIE_SECURE:-false}
+    ports:
+      - "${APP_PORT:-8080}:8080"
+
+volumes:
+  postgres_data:

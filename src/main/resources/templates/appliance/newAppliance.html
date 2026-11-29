@@ -1,82 +1,105 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <!-- Latest compiled and minified CSS -->
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-
-    <!-- Latest compiled JavaScript -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-    <title>New client</title>
+    <title th:text="${appliance.id != null} ? #{appliance.header.edit} : #{appliance.btn.new}">Appliance</title>
 </head>
-<body>
-<div th:insert="~{menunavy::navy}"></div>
-<h1 th:text="#{appliance.btn.new}"></h1>
-<form action="#" th:action="@{add-appliance}" th:object="${appliance}" method="post">
-    <p>
-    <p th:if="${#fields.hasErrors('name')}" class="text-danger">Invalid name</p>
-    <span th:text="#{object.appliance.name}">
-        </span> <input type="text" th:field="*{name}"/>
-    </p>
+<body class="bg-light">
+<header th:insert="~{menunavy::navy}"></header>
+<main class="container" style="max-width: 720px;">
+    <div class="card shadow-sm">
+        <div class="card-body p-4">
+            <h1 class="h4 mb-3" th:text="${appliance.id != null} ? #{appliance.header.edit} : #{appliance.btn.new}"></h1>
 
+            <form th:action="${appliance.id != null} ? @{/appliances/{id}/edit(id=${appliance.id})} : @{/appliances/add-appliance}"
+                  th:object="${appliance}" method="post" novalidate>
+                <input type="hidden" th:field="*{id}"/>
 
-    <p>
-    <p th:if="${#fields.hasErrors('category')}" class="text-danger">Invalid category</p>
-    <span th:text="#{object.appliance.category}"></span>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label for="name" class="form-label" th:text="#{object.appliance.name}">Name</label>
+                        <input id="name" type="text" th:field="*{name}"
+                               class="form-control" th:classappend="${#fields.hasErrors('name')} ? 'is-invalid'">
+                        <div class="invalid-feedback" th:errors="*{name}"></div>
+                    </div>
 
-    <select th:field="*{category}">
-        <option th:each="category : ${categories}" th:value="${category}" th:text="${category}"></option>
-    </select>
-    </p>
-    <p>
-    <p th:if="${#fields.hasErrors('model')}" class="text-danger">Invalid model</p>
-    <span th:text="#{object.appliance.model}"></span>
-    <input type="text" th:field="*{model}"/>
-    </p>
+                    <div class="col-md-6">
+                        <label for="model" class="form-label" th:text="#{object.appliance.model}">Model</label>
+                        <input id="model" type="text" th:field="*{model}"
+                               class="form-control" th:classappend="${#fields.hasErrors('model')} ? 'is-invalid'">
+                        <div class="invalid-feedback" th:errors="*{model}"></div>
+                    </div>
 
-    <p>
-    <p th:if="${#fields.hasErrors('manufacturer')}" class="text-danger">Invalid manufacturer</p>
-    <span th:text="#{object.appliance.manufacturer}"></span>
+                    <div class="col-md-4">
+                        <label for="category" class="form-label" th:text="#{object.appliance.category}">Category</label>
+                        <select id="category" th:field="*{category}"
+                                class="form-select" th:classappend="${#fields.hasErrors('category')} ? 'is-invalid'">
+                            <option value="">--</option>
+                            <option th:each="cat : ${categories}" th:value="${cat}" th:text="#{'enum.category.' + ${cat}}"></option>
+                        </select>
+                        <div class="invalid-feedback" th:errors="*{category}"></div>
+                    </div>
 
-    <select th:field="*{manufacturer}">
-        <option th:each="manufacturer : ${manufacturers}" th:value="${manufacturer.getId()}"
-                th:text="${manufacturer.getName()}"></option>
-    </select>
-    </p>
-    <p>
-    <p th:if="${#fields.hasErrors('powerType')}" class="text-danger">Invalid power type</p>
-    <span th:text="#{object.appliance.powerType}"></span>
+                    <div class="col-md-4">
+                        <label for="manufacturerId" class="form-label" th:text="#{object.appliance.manufacturer}">Manufacturer</label>
+                        <select id="manufacturerId" th:field="*{manufacturerId}"
+                                class="form-select" th:classappend="${#fields.hasErrors('manufacturerId')} ? 'is-invalid'">
+                            <option value="">--</option>
+                            <option th:each="m : ${manufacturers}" th:value="${m.id}" th:text="${m.name}"></option>
+                        </select>
+                        <div class="invalid-feedback" th:errors="*{manufacturerId}"></div>
+                    </div>
 
-    <select th:field="*{powerType}">
-        <option th:each="powerType : ${powerTypes}" th:value="${powerType}" th:text="${powerType}"></option>
-    </select>
-    </p>
+                    <div class="col-md-4">
+                        <label for="powerType" class="form-label" th:text="#{object.appliance.powerType}">Power Type</label>
+                        <select id="powerType" th:field="*{powerType}"
+                                class="form-select" th:classappend="${#fields.hasErrors('powerType')} ? 'is-invalid'">
+                            <option value="">--</option>
+                            <option th:each="pt : ${powerTypes}" th:value="${pt}" th:text="#{'enum.powerType.' + ${pt}}"></option>
+                        </select>
+                        <div class="invalid-feedback" th:errors="*{powerType}"></div>
+                    </div>
 
-    <p>
-    <p th:if="${#fields.hasErrors('characteristic')}" class="text-danger">Invalid characteristic</p>
-    <span th:text="#{object.appliance.characteristic}"></span>
-    <input type="text" th:field="*{characteristic}"/>
-    </p>
+                    <div class="col-md-6">
+                        <label for="power" class="form-label" th:text="#{object.appliance.power}">Power</label>
+                        <input id="power" type="number" th:field="*{power}"
+                               class="form-control" th:classappend="${#fields.hasErrors('power')} ? 'is-invalid'">
+                        <div class="invalid-feedback" th:errors="*{power}"></div>
+                    </div>
 
-    <p>
-    <p th:if="${#fields.hasErrors('description')}" class="text-danger">Invalid description</p>
-    <span th:text="#{object.appliance.description}"></span>
-    <input type="text" th:field="*{description}"/>
-    </p>
+                    <div class="col-md-6">
+                        <label for="price" class="form-label" th:text="#{object.appliance.price}">Price</label>
+                        <input id="price" type="number" step="0.01" th:field="*{price}"
+                               class="form-control" th:classappend="${#fields.hasErrors('price')} ? 'is-invalid'">
+                        <div class="invalid-feedback" th:errors="*{price}"></div>
+                    </div>
 
-    <p>
-    <p th:if="${#fields.hasErrors('power')}" class="text-danger">Invalid power</p>
-    <span th:text="#{object.appliance.power}"></span>
-    <input type="text" th:field="*{power}"/>
-    </p>
-    <p>
-    <p th:if="${#fields.hasErrors('price')}" class="text-danger">Invalid price</p>
-    <span th:text="#{object.appliance.price}"></span>
-    <input type="text" th:field="*{price}"/>
-    </p>
+                    <div class="col-12">
+                        <label for="characteristic" class="form-label" th:text="#{object.appliance.characteristic}">Characteristic</label>
+                        <input id="characteristic" type="text" th:field="*{characteristic}"
+                               class="form-control" th:classappend="${#fields.hasErrors('characteristic')} ? 'is-invalid'">
+                        <div class="invalid-feedback" th:errors="*{characteristic}"></div>
+                    </div>
 
-    <p><input type="submit" value="Submit"/> <input type="reset" value="Reset"/></p>
-</form>
+                    <div class="col-12">
+                        <label for="description" class="form-label" th:text="#{object.appliance.description}">Description</label>
+                        <textarea id="description" rows="3" th:field="*{description}"
+                                  class="form-control" th:classappend="${#fields.hasErrors('description')} ? 'is-invalid'"></textarea>
+                        <div class="invalid-feedback" th:errors="*{description}"></div>
+                    </div>
+                </div>
+
+                <div class="mt-4 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary" th:text="#{common.save}">Save</button>
+                    <a th:href="@{/appliances}" class="btn btn-outline-secondary" th:text="#{common.cancel}">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</main>
 <div th:insert="~{footer::footer}"></div>
 </body>
 </html>

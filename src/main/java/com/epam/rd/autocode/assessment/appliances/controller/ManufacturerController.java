@@ -45,6 +45,11 @@ public class ManufacturerController {
         return "manufacture/newManufacturer";
     }
 
+    @GetMapping("/add-manufacturer")
+    public String redirectCreateForm() {
+        return "redirect:/manufacturers/add";
+    }
+
     @PostMapping("/add-manufacturer")
     public String create(@Valid @ModelAttribute("manufacturer") ManufacturerDto dto,
                          BindingResult bindingResult,

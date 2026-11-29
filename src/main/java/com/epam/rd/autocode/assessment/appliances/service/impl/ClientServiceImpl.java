@@ -16,6 +16,7 @@ import org.modelmapper.ModelMapper;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,6 +32,7 @@ public class ClientServiceImpl implements ClientService {
     private final ClientRepository clientRepository;
     private final UserRepository userRepository;
     private final OrdersRepository ordersRepository;
+    private final PasswordEncoder passwordEncoder;
     private final ModelMapper modelMapper;
 
     @Override
@@ -76,11 +78,10 @@ public class ClientServiceImpl implements ClientService {
             throw new DuplicateResourceException("Client with card '" + normalizedCard + "' already exists");
         }
 
-        // TODO: Encode password with PasswordEncoder
         Client client = Client.builder()
                 .name(dto.getName().trim())
                 .email(normalizedEmail)
-                .passwordHash(dto.getPassword())
+                .password(passwordEncoder.encode(dto.getPassword()))
                 .card(normalizedCard)
                 .build();
 

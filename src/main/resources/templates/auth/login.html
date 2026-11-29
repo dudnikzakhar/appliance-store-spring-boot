@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <title th:text="#{auth.login}">Sign In</title>
+</head>
+<body class="bg-light">
+<header th:insert="~{menunavy::navy}"></header>
+<main class="container py-4" style="max-width: 480px;">
+    <div class="card shadow-sm">
+        <div class="card-body p-4">
+            <h2 class="h4 mb-3" th:text="#{auth.login.title}">Sign In</h2>
+
+            <div th:if="${param.error}" class="alert alert-danger" th:text="#{auth.login.error}"></div>
+            <div th:if="${param.logout}" class="alert alert-info" th:text="#{auth.logout.success}"></div>
+            <div th:if="${param.registered}" class="alert alert-success" th:text="#{auth.registered.success}"></div>
+
+            <form th:action="@{/login}" method="post">
+                <div class="mb-3">
+                    <label for="username" class="form-label" th:text="#{object.user.email}">Email</label>
+                    <input id="username" name="username" type="email" class="form-control" required autofocus>
+                </div>
+                <div class="mb-3">
+                    <label for="password" class="form-label" th:text="#{object.user.password}">Password</label>
+                    <input id="password" name="password" type="password" class="form-control" required>
+                </div>
+                <button type="submit" class="btn btn-primary w-100" th:text="#{auth.login}">Sign In</button>
+            </form>
+
+            <div class="mt-3 text-center small">
+                <span th:text="#{auth.noAccount}"></span>
+                <a th:href="@{/register}" th:text="#{auth.register}">Register</a>
+            </div>
+
+            <hr>
+            <div class="small text-muted">
+                <p class="mb-1 fw-semibold" th:text="#{auth.demoAccounts}"></p>
+                <ul class="mb-0 ps-3">
+                    <li>Admin: <code>admin@store.com</code> / <code>Admin123!</code></li>
+                    <li>Employee (DB): <code>phobos@gmail.com</code> / <code>Password123!</code></li>
+                    <li>Client (DB): <code>mercury@gmail.com</code> / <code>Password123!</code></li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</main>
+<div th:insert="~{footer::footer}"></div>
+</body>
+</html>

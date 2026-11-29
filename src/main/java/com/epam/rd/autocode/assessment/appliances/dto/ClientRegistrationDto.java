@@ -1,5 +1,7 @@
 package com.epam.rd.autocode.assessment.appliances.dto;
 
+import com.epam.rd.autocode.assessment.appliances.validation.PasswordsMatch;
+import com.epam.rd.autocode.assessment.appliances.validation.StrongPassword;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -12,6 +14,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
+@PasswordsMatch(message = "{validation.clientRegistration.confirmPassword.mismatch}")
 public class ClientRegistrationDto {
 
     @NotBlank(message = "{validation.clientRegistration.name.notBlank}")
@@ -24,7 +27,8 @@ public class ClientRegistrationDto {
     private String email;
 
     @NotBlank(message = "{validation.clientRegistration.password.notBlank}")
-    @Size(min = 15, max = 128, message = "{validation.clientRegistration.password.size}")
+    @Size(min = 8, max = 128, message = "{validation.clientRegistration.password.size}")
+    @StrongPassword
     private String password;
 
     @NotBlank(message = "{validation.clientRegistration.confirmPassword.notBlank}")
