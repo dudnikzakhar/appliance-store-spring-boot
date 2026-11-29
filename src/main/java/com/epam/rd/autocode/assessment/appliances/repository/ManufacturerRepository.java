@@ -16,5 +16,7 @@ public interface ManufacturerRepository extends JpaRepository<Manufacturer, Long
 
     boolean existsByNameIgnoreCase(String name);
 
+    boolean existsByNameIgnoreCaseAndIdNot(String name, Long id);
+
     Page<Manufacturer> findByNameContainingIgnoreCase(String name, Pageable pageable);
 }

@@ -52,4 +52,6 @@ public interface ApplianceRepository extends JpaRepository<Appliance, Long>, Jpa
 
     @EntityGraph(attributePaths = {"manufacturer"})
     List<Appliance> findAllByIdIn(Collection<Long> ids);
+
+    boolean existsByManufacturerId(Long manufacturerId);
 }
