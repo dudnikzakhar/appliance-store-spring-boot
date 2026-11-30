@@ -1,7 +1,11 @@
 package com.epam.rd.autocode.assessment.appliances.config;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.web.servlet.DispatcherServlet;
+import org.springframework.web.servlet.FlashMapManager;
 import org.springframework.web.servlet.LocaleResolver;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
@@ -13,6 +17,14 @@ import java.util.Locale;
 
 @Configuration
 public class MainConfig implements WebMvcConfigurer {
+
+    @Bean(name = DispatcherServlet.FLASH_MAP_MANAGER_BEAN_NAME)
+    public FlashMapManager flashMapManager(
+            ObjectMapper objectMapper,
+            @Value("${app.jwt.secret:appliance-store-dev-jwt-secret-key-at-least-32-bytes-long!}") String secret,
+            @Value("${app.jwt.cookie-secure:false}") boolean cookieSecure) {
+        return new CookieFlashMapManager(objectMapper, secret, cookieSecure);
+    }
 
     @Bean
     public LocaleResolver localeResolver() {

@@ -302,6 +302,9 @@ public class OrdersController {
     }
 
     private Long findCurrentEmployeeIdOrNull(Authentication authentication) {
+        if (authentication == null) {
+            return null;
+        }
         try {
             EmployeeDto employee = employeeService.findByEmail(authentication.getName());
             return employee.getId();

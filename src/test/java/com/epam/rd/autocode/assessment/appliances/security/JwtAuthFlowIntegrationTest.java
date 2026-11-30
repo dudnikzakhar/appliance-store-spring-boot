@@ -39,6 +39,8 @@ class JwtAuthFlowIntegrationTest {
 
         assertNull(ordersResult.getResponse().getCookie("XSRF-TOKEN"),
                 "Authenticated GET must not clear or rotate existing XSRF-TOKEN cookie");
+        assertNull(ordersResult.getRequest().getSession(false),
+                "Authenticated GET must not create an HttpSession");
 
         mockMvc.perform(get("/orders"))
                 .andExpect(status().is3xxRedirection())
@@ -54,6 +56,8 @@ class JwtAuthFlowIntegrationTest {
                 .andExpect(redirectedUrl("/login?logout=true"))
                 .andReturn();
 
+        assertNull(logoutResult.getRequest().getSession(false),
+                "Logout must not create an HttpSession");
         Cookie cleared = logoutResult.getResponse().getCookie("jwt");
         assertNotNull(cleared);
         assertEquals(0, cleared.getMaxAge());
@@ -89,7 +93,7 @@ class JwtAuthFlowIntegrationTest {
         String addCsrfParam = extractCsrfToken(addFormGet.getResponse().getContentAsString(), "/appliances/add-appliance");
         assertNotNull(addCsrfParam);
 
-        mockMvc.perform(post("/appliances/add-appliance")
+        MvcResult createResult = mockMvc.perform(post("/appliances/add-appliance")
                         .cookie(session.jwtCookie(), session.xsrfCookie())
                         .param("name", "CsrfTestKettle")
                         .param("model", "CTK-1")
@@ -102,7 +106,73 @@ class JwtAuthFlowIntegrationTest {
                         .param("description", "Fast boil")
                         .param("_csrf", addCsrfParam))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/appliances"));
+                .andExpect(redirectedUrl("/appliances"))
+                .andReturn();
+
+        assertNull(createResult.getRequest().getSession(false),
+                "Redirect with flash message must not create an HttpSession");
+        assertNull(createResult.getResponse().getCookie("JSESSIONID"));
+
+        Cookie flashCookie = createResult.getResponse().getCookie("app_flash");
+        assertNotNull(flashCookie, "Expected stateless app_flash cookie on redirect with flash attribute");
+        assertTrue(flashCookie.isHttpOnly());
+
+        MvcResult listAfterCreate = mockMvc.perform(get("/appliances")
+                        .cookie(session.jwtCookie(), session.xsrfCookie(), flashCookie))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        assertNull(listAfterCreate.getRequest().getSession(false),
+                "Consuming flash message must not create an HttpSession");
+        assertTrue(listAfterCreate.getResponse().getContentAsString().contains("Appliance created successfully"));
+
+        Cookie clearedFlash = listAfterCreate.getResponse().getCookie("app_flash");
+        assertNotNull(clearedFlash, "Flash cookie must be cleared after being consumed");
+        assertEquals(0, clearedFlash.getMaxAge());
+    }
+
+    @Test
+    void failedLoginAndUnauthenticatedRedirectDoNotCreateHttpSession() throws Exception {
+        MvcResult unauthOrders = mockMvc.perform(get("/orders"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrlPattern("**/login"))
+                .andReturn();
+        assertNull(unauthOrders.getRequest().getSession(false),
+                "Unauthenticated redirect must not create an HttpSession");
+
+        MvcResult loginGet = mockMvc.perform(get("/login"))
+                .andExpect(status().isOk())
+                .andReturn();
+        assertNull(loginGet.getRequest().getSession(false));
+
+        Cookie xsrfCookie = loginGet.getResponse().getCookie("XSRF-TOKEN");
+        String csrfParam = extractCsrfToken(loginGet.getResponse().getContentAsString(), "/login");
+
+        MvcResult failedLogin = mockMvc.perform(post("/login")
+                        .cookie(xsrfCookie)
+                        .param("username", "admin@store.com")
+                        .param("password", "WrongPassword!")
+                        .param("_csrf", csrfParam))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/login?error=true"))
+                .andReturn();
+
+        assertNull(failedLogin.getRequest().getSession(false),
+                "Failed login must not create an HttpSession");
+        assertNull(failedLogin.getResponse().getCookie("JSESSIONID"));
+    }
+
+    @Test
+    void staleJsessionIdCookieIsExpiredImmediately() throws Exception {
+        MvcResult result = mockMvc.perform(get("/login")
+                        .cookie(new Cookie("JSESSIONID", "0E6F2B07D8FD9FC9318C2F1182E78D15")))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        assertNull(result.getRequest().getSession(false));
+        Cookie expiredJsession = result.getResponse().getCookie("JSESSIONID");
+        assertNotNull(expiredJsession, "Incoming stale JSESSIONID cookie must be explicitly expired");
+        assertEquals(0, expiredJsession.getMaxAge());
     }
 
     private LoginSession performLogin(String username, String password) throws Exception {

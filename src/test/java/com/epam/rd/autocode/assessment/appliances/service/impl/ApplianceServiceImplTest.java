@@ -16,11 +16,14 @@ import com.epam.rd.autocode.assessment.appliances.repository.ManufacturerReposit
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 
 import java.math.BigDecimal;
@@ -114,6 +117,137 @@ class ApplianceServiceImplTest {
 
         assertThrows(BusinessRuleException.class, () -> service.deleteById(1L));
         verify(applianceRepository, never()).deleteById(any());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void findAllWithNullFilterAndEdgePaginationDefaultsCleanly() {
+        when(applianceRepository.findAll(any(Specification.class), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(sampleAppliance())));
+
+        Page<ApplianceDto> nullFilterPage = service.findAll((ApplianceFilterDto) null);
+        assertEquals(1, nullFilterPage.getTotalElements());
+
+        ApplianceFilterDto minOnly = ApplianceFilterDto.builder()
+                .minPrice(new BigDecimal("50"))
+                .page(-2)
+                .size(0)
+                .sortBy("invalidField")
+                .sortDir("asc")
+                .build();
+        service.findAll(minOnly);
+
+        ApplianceFilterDto validRange = ApplianceFilterDto.builder()
+                .minPrice(new BigDecimal("50"))
+                .maxPrice(new BigDecimal("500"))
+                .page(1)
+                .size(250)
+                .sortBy("price")
+                .sortDir("desc")
+                .build();
+        service.findAll(validRange);
+
+        ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
+        verify(applianceRepository, times(3)).findAll(any(Specification.class), captor.capture());
+
+        Pageable minOnlyPageable = captor.getAllValues().get(1);
+        assertEquals(0, minOnlyPageable.getPageNumber());
+        assertEquals(10, minOnlyPageable.getPageSize());
+        assertEquals(Sort.Direction.ASC, minOnlyPageable.getSort().getOrderFor("id").getDirection());
+
+        Pageable validRangePageable = captor.getAllValues().get(2);
+        assertEquals(1, validRangePageable.getPageNumber());
+        assertEquals(100, validRangePageable.getPageSize());
+        assertEquals(Sort.Direction.DESC, validRangePageable.getSort().getOrderFor("price").getDirection());
+    }
+
+    @Test
+    void findAllPageableReturnsMappedPage() {
+        Pageable pageable = PageRequest.of(0, 5);
+        when(applianceRepository.findAllByOrderByIdDesc(pageable))
+                .thenReturn(new PageImpl<>(List.of(sampleAppliance())));
+
+        Page<ApplianceDto> page = service.findAll(pageable);
+
+        assertEquals(1, page.getTotalElements());
+        assertEquals("Claw", page.getContent().get(0).getName());
+    }
+
+    @Test
+    void findAllListReturnsSortedList() {
+        when(applianceRepository.findAll(Sort.by(Sort.Direction.ASC, "name")))
+                .thenReturn(List.of(sampleAppliance()));
+
+        List<ApplianceDto> list = service.findAllList();
+
+        assertEquals(1, list.size());
+        assertEquals("Claw", list.get(0).getName());
+    }
+
+    @Test
+    void findByIdAndFindFormByIdReturnMappedDtos() {
+        when(applianceRepository.findDetailedById(1L)).thenReturn(Optional.of(sampleAppliance()));
+
+        ApplianceDto dto = service.findById(1L);
+        ApplianceFormDto formDto = service.findFormById(1L);
+
+        assertEquals(1L, dto.getId());
+        assertEquals("Claw", dto.getName());
+        assertEquals(1L, formDto.getManufacturerId());
+        assertEquals("CL-600", formDto.getModel());
+    }
+
+    @Test
+    void createThrowsWhenManufacturerMissing() {
+        ApplianceFormDto form = ApplianceFormDto.builder()
+                .name("Washer")
+                .manufacturerId(99L)
+                .build();
+        when(manufacturerRepository.findById(99L)).thenReturn(Optional.empty());
+
+        assertThrows(ResourceNotFoundException.class, () -> service.create(form));
+        verify(applianceRepository, never()).save(any());
+    }
+
+    @Test
+    void updateModifiesExistingAppliance() {
+        Appliance existing = sampleAppliance();
+        Manufacturer newManufacturer = new Manufacturer(2L, "Bosch");
+        ApplianceFormDto form = ApplianceFormDto.builder()
+                .name("Updated Washer")
+                .category(Category.SMALL)
+                .model("UW-200")
+                .manufacturerId(2L)
+                .powerType(PowerType.AC110)
+                .characteristic("Compact")
+                .description("Updated")
+                .power(1200)
+                .price(new BigDecimal("299.99"))
+                .build();
+
+        when(applianceRepository.findDetailedById(1L)).thenReturn(Optional.of(existing));
+        when(manufacturerRepository.findById(2L)).thenReturn(Optional.of(newManufacturer));
+        when(applianceRepository.save(any(Appliance.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        ApplianceDto updated = service.update(1L, form);
+
+        assertEquals(1L, updated.getId());
+        assertEquals("Updated Washer", updated.getName());
+        assertEquals(2L, updated.getManufacturerId());
+        assertEquals("Bosch", updated.getManufacturerName());
+    }
+
+    @Test
+    void deleteByIdThrowsWhenMissingAndDeletesWhenUnused() {
+        when(applianceRepository.existsById(99L)).thenReturn(false);
+        assertThrows(ResourceNotFoundException.class, () -> service.deleteById(99L));
+
+        when(applianceRepository.existsById(1L)).thenReturn(true);
+        when(applianceInOrderRepository.existsByApplianceId(1L)).thenReturn(false);
+
+        service.deleteById(1L);
+
+        verify(applianceRepository).deleteById(1L);
     }
 
     @Test

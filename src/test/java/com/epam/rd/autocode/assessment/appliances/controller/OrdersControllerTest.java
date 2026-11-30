@@ -436,6 +436,12 @@ class OrdersControllerTest {
 
         String approveRedirect = controller.approve(10L, null, null, redirect);
         org.junit.jupiter.api.Assertions.assertEquals("redirect:/orders", approveRedirect);
+
+        String assignRedirect = controller.assignEmployee(10L, null, null, redirect);
+        org.junit.jupiter.api.Assertions.assertEquals("redirect:/orders/10/edit", assignRedirect);
+        org.junit.jupiter.api.Assertions.assertEquals(
+                "No employee profile found for current user",
+                redirect.getFlashAttributes().get("errorMessage"));
     }
 
     private OrderDto sampleOrder(Long id, Long clientId, boolean approved) {

@@ -5,6 +5,7 @@ import com.epam.rd.autocode.assessment.appliances.dto.ClientDto;
 import com.epam.rd.autocode.assessment.appliances.dto.ClientRegistrationDto;
 import com.epam.rd.autocode.assessment.appliances.exception.BusinessRuleException;
 import com.epam.rd.autocode.assessment.appliances.exception.DuplicateResourceException;
+import com.epam.rd.autocode.assessment.appliances.exception.ResourceNotFoundException;
 import com.epam.rd.autocode.assessment.appliances.model.Client;
 import com.epam.rd.autocode.assessment.appliances.repository.ClientRepository;
 import com.epam.rd.autocode.assessment.appliances.repository.OrdersRepository;
@@ -152,5 +153,83 @@ class ClientServiceImplTest {
         assertEquals(Sort.Direction.DESC, pageableCaptor.getValue().getSort().getOrderFor("id").getDirection());
         assertEquals(1, result.getTotalElements());
         assertEquals("Mercury", result.getContent().get(0).getName());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void findAllListAndSortedPageableReturnMappedClients() {
+        Client client = new Client(5L, "Mercury", "mercury@gmail.com", "hashed", "5326-1111");
+        when(clientRepository.findAll(Sort.by(Sort.Direction.ASC, "name"))).thenReturn(List.of(client));
+
+        List<ClientDto> list = service.findAll();
+        assertEquals(1, list.size());
+        assertEquals("Mercury", list.get(0).getName());
+
+        Pageable sortedPageable = PageRequest.of(0, 10, Sort.by(Sort.Direction.ASC, "name"));
+        when(clientRepository.findAll(nullable(Specification.class), eq(sortedPageable)))
+                .thenReturn(new PageImpl<>(List.of(client)));
+
+        Page<ClientDto> page = service.findAll(sortedPageable);
+        assertEquals(1, page.getTotalElements());
+        verify(clientRepository).findAll((Specification<Client>) isNull(), eq(sortedPageable));
+    }
+
+    @Test
+    void findByIdAndFindByEmailReturnMappedClientOrThrow() {
+        Client client = new Client(5L, "Mercury", "mercury@gmail.com", "hashed", "5326-1111");
+        when(clientRepository.findById(5L)).thenReturn(Optional.of(client));
+        when(clientRepository.findById(99L)).thenReturn(Optional.empty());
+        when(clientRepository.findByEmailIgnoreCase("mercury@gmail.com")).thenReturn(Optional.of(client));
+        when(clientRepository.findByEmailIgnoreCase("missing@gmail.com")).thenReturn(Optional.empty());
+
+        assertEquals("Mercury", service.findById(5L).getName());
+        assertThrows(ResourceNotFoundException.class, () -> service.findById(99L));
+
+        assertEquals(5L, service.findByEmail("mercury@gmail.com").getId());
+        assertThrows(ResourceNotFoundException.class, () -> service.findByEmail("missing@gmail.com"));
+    }
+
+    @Test
+    void registerThrowsOnDuplicateCard() {
+        ClientRegistrationDto dto = ClientRegistrationDto.builder()
+                .name("Alice")
+                .email("alice@example.com")
+                .password("StrongPass1!")
+                .confirmPassword("StrongPass1!")
+                .card("5326-9090")
+                .build();
+
+        when(userRepository.existsByEmailIgnoreCase("alice@example.com")).thenReturn(false);
+        when(clientRepository.existsByCard("5326-9090")).thenReturn(true);
+
+        assertThrows(DuplicateResourceException.class, () -> service.register(dto));
+        verify(clientRepository, never()).save(any());
+    }
+
+    @Test
+    void updateThrowsOnDuplicateEmailOrCard() {
+        Client existing = new Client(1L, "Old", "old@mail.com", "hashed", "1111-1111");
+        ClientDto dto = ClientDto.builder().name("New").email("dup@mail.com").card("2222-2222").build();
+
+        when(clientRepository.findById(1L)).thenReturn(Optional.of(existing));
+        when(userRepository.existsByEmailIgnoreCaseAndIdNot("dup@mail.com", 1L)).thenReturn(true);
+        assertThrows(DuplicateResourceException.class, () -> service.update(1L, dto));
+
+        when(userRepository.existsByEmailIgnoreCaseAndIdNot("dup@mail.com", 1L)).thenReturn(false);
+        when(clientRepository.existsByCardAndIdNot("2222-2222", 1L)).thenReturn(true);
+        assertThrows(DuplicateResourceException.class, () -> service.update(1L, dto));
+    }
+
+    @Test
+    void deleteByIdThrowsWhenMissingAndDeletesWhenNoOrders() {
+        when(clientRepository.existsById(99L)).thenReturn(false);
+        assertThrows(ResourceNotFoundException.class, () -> service.deleteById(99L));
+
+        when(clientRepository.existsById(1L)).thenReturn(true);
+        when(ordersRepository.existsByClientId(1L)).thenReturn(false);
+
+        service.deleteById(1L);
+
+        verify(clientRepository).deleteById(1L);
     }
 }

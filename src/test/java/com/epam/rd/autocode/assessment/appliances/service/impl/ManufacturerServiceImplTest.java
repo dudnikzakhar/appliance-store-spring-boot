@@ -66,6 +66,29 @@ class ManufacturerServiceImplTest {
     }
 
     @Test
+    void searchByNameWithBlankKeywordDelegatesToFindAllPage() {
+        PageRequest pageable = PageRequest.of(0, 10);
+        when(manufacturerRepository.findAll(pageable))
+                .thenReturn(new PageImpl<>(List.of(new Manufacturer(1L, "Samsung"), new Manufacturer(2L, "Bosch"))));
+
+        Page<ManufacturerDto> page = service.searchByName("   ", pageable);
+
+        assertEquals(2, page.getTotalElements());
+        verify(manufacturerRepository).findAll(pageable);
+        verify(manufacturerRepository, never()).findByNameContainingIgnoreCase(any(), any());
+    }
+
+    @Test
+    void findByIdReturnsMappedManufacturer() {
+        when(manufacturerRepository.findById(1L)).thenReturn(Optional.of(new Manufacturer(1L, "Samsung")));
+
+        ManufacturerDto result = service.findById(1L);
+
+        assertEquals(1L, result.getId());
+        assertEquals("Samsung", result.getName());
+    }
+
+    @Test
     void findByIdThrowsWhenMissing() {
         when(manufacturerRepository.findById(99L)).thenReturn(Optional.empty());
         assertThrows(ResourceNotFoundException.class, () -> service.findById(99L));
@@ -102,6 +125,25 @@ class ManufacturerServiceImplTest {
         ManufacturerDto updated = service.update(1L, ManufacturerDto.builder().name("NewName").build());
 
         assertEquals("NewName", updated.getName());
+    }
+
+    @Test
+    void updateThrowsOnDuplicateName() {
+        Manufacturer existing = new Manufacturer(1L, "Old");
+        when(manufacturerRepository.findById(1L)).thenReturn(Optional.of(existing));
+        when(manufacturerRepository.existsByNameIgnoreCaseAndIdNot("Samsung", 1L)).thenReturn(true);
+
+        assertThrows(DuplicateResourceException.class,
+                () -> service.update(1L, ManufacturerDto.builder().name(" Samsung ").build()));
+        verify(manufacturerRepository, never()).save(any());
+    }
+
+    @Test
+    void deleteByIdThrowsWhenMissing() {
+        when(manufacturerRepository.existsById(99L)).thenReturn(false);
+
+        assertThrows(ResourceNotFoundException.class, () -> service.deleteById(99L));
+        verify(manufacturerRepository, never()).deleteById(any());
     }
 
     @Test

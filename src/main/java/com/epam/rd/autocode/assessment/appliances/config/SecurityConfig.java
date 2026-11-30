@@ -1,5 +1,6 @@
 package com.epam.rd.autocode.assessment.appliances.config;
 
+import com.epam.rd.autocode.assessment.appliances.security.ClearLegacySessionCookieFilter;
 import com.epam.rd.autocode.assessment.appliances.security.CsrfCookieFilter;
 import com.epam.rd.autocode.assessment.appliances.security.CustomUserDetailsService;
 import com.epam.rd.autocode.assessment.appliances.security.JwtAuthenticationFilter;
@@ -22,10 +23,14 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.SimpleUrlAuthenticationFailureHandler;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.authentication.session.NullAuthenticatedSessionStrategy;
+import org.springframework.security.web.context.NullSecurityContextRepository;
+import org.springframework.security.web.context.SecurityContextHolderFilter;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfFilter;
+import org.springframework.security.web.savedrequest.NullRequestCache;
 
 @Configuration
 @EnableWebSecurity
@@ -109,10 +114,16 @@ public class SecurityConfig {
         csrfRepo.setCookiePath("/");
         csrfRepo.setCookieCustomizer(cookie -> cookie.sameSite("Lax"));
 
+        SimpleUrlAuthenticationFailureHandler failureHandler =
+                new SimpleUrlAuthenticationFailureHandler("/login?error=true");
+        failureHandler.setAllowSessionCreation(false);
+
         http
                 .authenticationProvider(databaseAuthProvider)
                 .authenticationProvider(inMemoryAuthProvider)
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .securityContext(sc -> sc.securityContextRepository(new NullSecurityContextRepository()))
+                .requestCache(rc -> rc.requestCache(new NullRequestCache()))
                 .csrf(csrf -> {
                     csrf.csrfTokenRepository(csrfRepo);
                     csrf.sessionAuthenticationStrategy(new NullAuthenticatedSessionStrategy());
@@ -144,11 +155,13 @@ public class SecurityConfig {
                 .formLogin(form -> form
                         .loginPage("/login")
                         .successHandler(new JwtAuthenticationSuccessHandler(jwtService))
-                        .failureUrl("/login?error=true")
+                        .failureHandler(failureHandler)
                         .permitAll()
                 )
                 .logout(logout -> logout
                         .logoutUrl("/logout")
+                        .invalidateHttpSession(false)
+                        .clearAuthentication(true)
                         .addLogoutHandler(new JwtLogoutHandler(jwtService))
                         .logoutSuccessUrl("/login?logout=true")
                         .permitAll()
@@ -156,6 +169,7 @@ public class SecurityConfig {
                 .exceptionHandling(ex -> ex
                         .accessDeniedPage("/access-denied")
                 )
+                .addFilterBefore(new ClearLegacySessionCookieFilter(jwtCookieSecure), SecurityContextHolderFilter.class)
                 .addFilterBefore(new JwtAuthenticationFilter(jwtService), UsernamePasswordAuthenticationFilter.class)
                 .addFilterAfter(new CsrfCookieFilter(), CsrfFilter.class);
 
