@@ -1,5 +1,6 @@
 package com.epam.rd.autocode.assessment.appliances.config;
 
+import com.epam.rd.autocode.assessment.appliances.security.CsrfCookieFilter;
 import com.epam.rd.autocode.assessment.appliances.security.CustomUserDetailsService;
 import com.epam.rd.autocode.assessment.appliances.security.JwtAuthenticationFilter;
 import com.epam.rd.autocode.assessment.appliances.security.JwtAuthenticationSuccessHandler;
@@ -22,7 +23,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.authentication.session.NullAuthenticatedSessionStrategy;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfFilter;
 
 @Configuration
 @EnableWebSecurity
@@ -104,6 +107,7 @@ public class SecurityConfig {
                                                    JwtService jwtService) throws Exception {
         CookieCsrfTokenRepository csrfRepo = CookieCsrfTokenRepository.withHttpOnlyFalse();
         csrfRepo.setCookiePath("/");
+        csrfRepo.setCookieCustomizer(cookie -> cookie.sameSite("Lax"));
 
         http
                 .authenticationProvider(databaseAuthProvider)
@@ -111,6 +115,7 @@ public class SecurityConfig {
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .csrf(csrf -> {
                     csrf.csrfTokenRepository(csrfRepo);
+                    csrf.sessionAuthenticationStrategy(new NullAuthenticatedSessionStrategy());
                     if (h2ConsoleEnabled) {
                         csrf.ignoringRequestMatchers("/h2-console/**");
                     }
@@ -151,7 +156,8 @@ public class SecurityConfig {
                 .exceptionHandling(ex -> ex
                         .accessDeniedPage("/access-denied")
                 )
-                .addFilterBefore(new JwtAuthenticationFilter(jwtService), UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(new JwtAuthenticationFilter(jwtService), UsernamePasswordAuthenticationFilter.class)
+                .addFilterAfter(new CsrfCookieFilter(), CsrfFilter.class);
 
         return http.build();
     }

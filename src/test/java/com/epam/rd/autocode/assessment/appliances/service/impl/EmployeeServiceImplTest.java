@@ -15,8 +15,16 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -95,5 +103,24 @@ class EmployeeServiceImplTest {
         when(ordersRepository.existsByEmployeeId(2L)).thenReturn(true);
 
         assertThrows(BusinessRuleException.class, () -> service.deleteById(2L));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void findAllWithKeywordAndDepartmentSortAppliesRequestedSortAndFallback() {
+        Employee employee = new Employee(3L, "Phobos", "phobos@gmail.com", "hashed", "Sales");
+        when(employeeRepository.findAll(nullable(Specification.class), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(employee)));
+
+        Page<EmployeeDto> deptResult = service.findAll("sales", "department", "asc", PageRequest.of(0, 10));
+        ArgumentCaptor<Pageable> pageableCaptor = ArgumentCaptor.forClass(Pageable.class);
+        verify(employeeRepository).findAll(any(Specification.class), pageableCaptor.capture());
+        assertEquals(Sort.Direction.ASC, pageableCaptor.getValue().getSort().getOrderFor("department").getDirection());
+        assertEquals(Sort.Direction.ASC, pageableCaptor.getValue().getSort().getOrderFor("id").getDirection());
+        assertEquals(1, deptResult.getTotalElements());
+
+        service.findAll(null, "invalidField", "desc", PageRequest.of(0, 10));
+        verify(employeeRepository).findAll((Specification<Employee>) isNull(), pageableCaptor.capture());
+        assertEquals(Sort.Direction.DESC, pageableCaptor.getValue().getSort().getOrderFor("id").getDirection());
     }
 }

@@ -15,9 +15,16 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -129,5 +136,21 @@ class ClientServiceImplTest {
         when(ordersRepository.existsByClientId(1L)).thenReturn(true);
 
         assertThrows(BusinessRuleException.class, () -> service.deleteById(1L));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void findAllWithKeywordUsesSpecificationAndDefaultsToIdDesc() {
+        Client client = new Client(5L, "Mercury", "mercury@gmail.com", "hashed", "5326-1111");
+        when(clientRepository.findAll(any(Specification.class), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(client)));
+
+        Page<ClientDto> result = service.findAll("mercury", PageRequest.of(0, 10));
+
+        ArgumentCaptor<Pageable> pageableCaptor = ArgumentCaptor.forClass(Pageable.class);
+        verify(clientRepository).findAll(any(Specification.class), pageableCaptor.capture());
+        assertEquals(Sort.Direction.DESC, pageableCaptor.getValue().getSort().getOrderFor("id").getDirection());
+        assertEquals(1, result.getTotalElements());
+        assertEquals("Mercury", result.getContent().get(0).getName());
     }
 }

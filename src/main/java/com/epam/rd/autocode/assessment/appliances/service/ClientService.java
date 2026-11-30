@@ -13,6 +13,8 @@ public interface ClientService {
 
     Page<ClientDto> findAll(Pageable pageable);
 
+    Page<ClientDto> findAll(String keyword, Pageable pageable);
+
     ClientDto findById(Long id);
 
     ClientDto findByEmail(String email);

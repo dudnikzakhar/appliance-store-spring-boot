@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
@@ -28,10 +29,13 @@ public class ClientController {
     private final ClientService clientService;
 
     @GetMapping
-    public String list(@PageableDefault(size = 10) Pageable pageable, Model model) {
-        Page<ClientDto> page = clientService.findAll(pageable);
+    public String list(@RequestParam(required = false) String keyword,
+                       @PageableDefault(size = 10) Pageable pageable,
+                       Model model) {
+        Page<ClientDto> page = clientService.findAll(keyword, pageable);
         model.addAttribute("page", page);
         model.addAttribute("clients", page.getContent());
+        model.addAttribute("keyword", keyword);
         return "client/clients";
     }
 

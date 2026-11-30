@@ -125,5 +125,9 @@ class AuthControllerTest {
         mockMvc.perform(get("/access-denied"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("error/403"));
+
+        mockMvc.perform(post("/access-denied").with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(view().name("error/403"));
     }
 }

@@ -8,6 +8,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.data.domain.PageRequest;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @SpringBootTest
 class SeedDataPaginationIntegrationTest {
@@ -63,5 +64,22 @@ class SeedDataPaginationIntegrationTest {
         assertEquals(1, orderService.findAll("phobos", null, null, null, PageRequest.of(0, 10)).getTotalElements());
         assertEquals(1, orderService.findAll("DishMaster", null, null, null, PageRequest.of(0, 10)).getTotalElements());
         assertEquals(1, orderService.findAll(String.valueOf(orders.getContent().get(0).getId()), null, null, null, PageRequest.of(0, 10)).getTotalElements());
+
+        assertEquals(1, clientService.findAll("mercury", PageRequest.of(0, 10)).getTotalElements());
+        assertEquals(1, clientService.findAll(clients.getContent().get(0).getCard(), PageRequest.of(0, 10)).getTotalElements());
+        assertEquals(1, clientService.findAll(String.valueOf(firstClientId), PageRequest.of(0, 10)).getTotalElements());
+
+        assertEquals(1, employeeService.findAll("phobos", "id", "desc", PageRequest.of(0, 10)).getTotalElements());
+        assertEquals(1, employeeService.findAll(String.valueOf(firstEmployeeId), "id", "desc", PageRequest.of(0, 10)).getTotalElements());
+
+        var employeesByDeptAsc = employeeService.findAll(null, "department", "asc", PageRequest.of(0, 15)).getContent();
+        for (int i = 1; i < employeesByDeptAsc.size(); i++) {
+            assertTrue(employeesByDeptAsc.get(i - 1).getDepartment().compareToIgnoreCase(employeesByDeptAsc.get(i).getDepartment()) <= 0);
+        }
+
+        var employeesByIdAsc = employeeService.findAll(null, "id", "asc", PageRequest.of(0, 15)).getContent();
+        for (int i = 1; i < employeesByIdAsc.size(); i++) {
+            assertTrue(employeesByIdAsc.get(i - 1).getId() < employeesByIdAsc.get(i).getId());
+        }
     }
 }

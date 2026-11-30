@@ -10,10 +10,12 @@ import com.epam.rd.autocode.assessment.appliances.repository.ClientRepository;
 import com.epam.rd.autocode.assessment.appliances.repository.OrdersRepository;
 import com.epam.rd.autocode.assessment.appliances.repository.UserRepository;
 import com.epam.rd.autocode.assessment.appliances.service.ClientService;
+import com.epam.rd.autocode.assessment.appliances.specification.ClientSpecification;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -44,7 +46,15 @@ public class ClientServiceImpl implements ClientService {
 
     @Override
     public Page<ClientDto> findAll(Pageable pageable) {
-        return clientRepository.findAllByOrderByIdDesc(pageable)
+        return findAll(null, pageable);
+    }
+
+    @Override
+    public Page<ClientDto> findAll(String keyword, Pageable pageable) {
+        Pageable effectivePageable = pageable.getSort().isSorted()
+                ? pageable
+                : PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), Sort.by(Sort.Direction.DESC, "id"));
+        return clientRepository.findAll(ClientSpecification.hasKeyword(keyword), effectivePageable)
                 .map(client -> modelMapper.map(client, ClientDto.class));
     }
 

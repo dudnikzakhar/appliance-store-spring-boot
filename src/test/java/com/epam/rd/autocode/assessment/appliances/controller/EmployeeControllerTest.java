@@ -52,12 +52,35 @@ class EmployeeControllerTest {
     @WithMockUser(roles = "EMPLOYEE")
     void listRendersEmployees() throws Exception {
         EmployeeDto dto = EmployeeDto.builder().id(1L).name("Phobos").email("phobos@gmail.com").department("Sales").build();
-        when(employeeService.findAll(any(Pageable.class))).thenReturn(new PageImpl<>(List.of(dto)));
+        when(employeeService.findAll(isNull(), eq("id"), eq("desc"), any(Pageable.class))).thenReturn(new PageImpl<>(List.of(dto)));
 
         mockMvc.perform(get("/employees"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("employee/employees"))
+                .andExpect(model().attribute("sortBy", "id"))
+                .andExpect(model().attribute("sortDir", "desc"))
                 .andExpect(model().attributeExists("page", "employees"));
+    }
+
+    @Test
+    @WithMockUser(roles = "EMPLOYEE")
+    void listWithKeywordAndDepartmentSortPassesParamsToService() throws Exception {
+        EmployeeDto dto = EmployeeDto.builder().id(1L).name("Phobos").email("phobos@gmail.com").department("Sales").build();
+        when(employeeService.findAll(eq("sales"), eq("department"), eq("asc"), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(dto)));
+
+        mockMvc.perform(get("/employees")
+                        .param("keyword", "sales")
+                        .param("sortBy", "department")
+                        .param("sortDir", "asc"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("employee/employees"))
+                .andExpect(model().attribute("keyword", "sales"))
+                .andExpect(model().attribute("sortBy", "department"))
+                .andExpect(model().attribute("sortDir", "asc"))
+                .andExpect(model().attributeExists("page", "employees"));
+
+        verify(employeeService).findAll(eq("sales"), eq("department"), eq("asc"), any(Pageable.class));
     }
 
     @Test

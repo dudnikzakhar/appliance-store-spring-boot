@@ -10,10 +10,12 @@ import com.epam.rd.autocode.assessment.appliances.repository.EmployeeRepository;
 import com.epam.rd.autocode.assessment.appliances.repository.OrdersRepository;
 import com.epam.rd.autocode.assessment.appliances.repository.UserRepository;
 import com.epam.rd.autocode.assessment.appliances.service.EmployeeService;
+import com.epam.rd.autocode.assessment.appliances.specification.EmployeeSpecification;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -44,7 +46,18 @@ public class EmployeeServiceImpl implements EmployeeService {
 
     @Override
     public Page<EmployeeDto> findAll(Pageable pageable) {
-        return employeeRepository.findAllByOrderByIdDesc(pageable)
+        return findAll(null, "id", "desc", pageable);
+    }
+
+    @Override
+    public Page<EmployeeDto> findAll(String keyword, String sortBy, String sortDir, Pageable pageable) {
+        String field = "department".equalsIgnoreCase(sortBy) ? "department" : "id";
+        Sort.Direction direction = "asc".equalsIgnoreCase(sortDir) ? Sort.Direction.ASC : Sort.Direction.DESC;
+        Sort sort = "department".equals(field)
+                ? Sort.by(direction, "department").and(Sort.by(Sort.Direction.ASC, "id"))
+                : Sort.by(direction, "id");
+        Pageable effectivePageable = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), sort);
+        return employeeRepository.findAll(EmployeeSpecification.hasKeyword(keyword), effectivePageable)
                 .map(employee -> modelMapper.map(employee, EmployeeDto.class));
     }
 

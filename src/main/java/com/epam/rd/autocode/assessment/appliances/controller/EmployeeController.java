@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
@@ -28,10 +29,19 @@ public class EmployeeController {
     private final EmployeeService employeeService;
 
     @GetMapping
-    public String list(@PageableDefault(size = 10) Pageable pageable, Model model) {
-        Page<EmployeeDto> page = employeeService.findAll(pageable);
+    public String list(@RequestParam(required = false) String keyword,
+                       @RequestParam(defaultValue = "id") String sortBy,
+                       @RequestParam(defaultValue = "desc") String sortDir,
+                       @PageableDefault(size = 10) Pageable pageable,
+                       Model model) {
+        String effectiveSortBy = "department".equalsIgnoreCase(sortBy) ? "department" : "id";
+        String effectiveSortDir = "asc".equalsIgnoreCase(sortDir) ? "asc" : "desc";
+        Page<EmployeeDto> page = employeeService.findAll(keyword, effectiveSortBy, effectiveSortDir, pageable);
         model.addAttribute("page", page);
         model.addAttribute("employees", page.getContent());
+        model.addAttribute("keyword", keyword);
+        model.addAttribute("sortBy", effectiveSortBy);
+        model.addAttribute("sortDir", effectiveSortDir);
         return "employee/employees";
     }
 

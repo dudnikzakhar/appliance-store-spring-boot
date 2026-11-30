@@ -52,12 +52,27 @@ class ClientControllerTest {
     @WithMockUser(roles = "EMPLOYEE")
     void listRendersClients() throws Exception {
         ClientDto dto = ClientDto.builder().id(1L).name("Mercury").email("mercury@gmail.com").card("5326-1111").build();
-        when(clientService.findAll(any(Pageable.class))).thenReturn(new PageImpl<>(List.of(dto)));
+        when(clientService.findAll(isNull(), any(Pageable.class))).thenReturn(new PageImpl<>(List.of(dto)));
 
         mockMvc.perform(get("/clients"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("client/clients"))
                 .andExpect(model().attributeExists("page", "clients"));
+    }
+
+    @Test
+    @WithMockUser(roles = "EMPLOYEE")
+    void listWithKeywordPassesKeywordToService() throws Exception {
+        ClientDto dto = ClientDto.builder().id(1L).name("Mercury").email("mercury@gmail.com").card("5326-1111").build();
+        when(clientService.findAll(eq("mercury"), any(Pageable.class))).thenReturn(new PageImpl<>(List.of(dto)));
+
+        mockMvc.perform(get("/clients").param("keyword", "mercury"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("client/clients"))
+                .andExpect(model().attribute("keyword", "mercury"))
+                .andExpect(model().attributeExists("page", "clients"));
+
+        verify(clientService).findAll(eq("mercury"), any(Pageable.class));
     }
 
     @Test

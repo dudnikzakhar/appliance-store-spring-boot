@@ -13,6 +13,8 @@ public interface EmployeeService {
 
     Page<EmployeeDto> findAll(Pageable pageable);
 
+    Page<EmployeeDto> findAll(String keyword, String sortBy, String sortDir, Pageable pageable);
+
     EmployeeDto findById(Long id);
 
     EmployeeDto findByEmail(String email);

@@ -64,8 +64,8 @@ public class GlobalExceptionHandler {
     public String handleMethodNotAllowed(HttpRequestMethodNotSupportedException ex, HttpServletRequest request, Model model) {
         log.warn("405 Method Not Allowed at {}: {}", request.getRequestURI(), ex.getMessage());
         model.addAttribute("statusCode", HttpStatus.METHOD_NOT_ALLOWED.value());
-        model.addAttribute("errorTitle", msg("error.badRequest"));
-        model.addAttribute("errorMessage", msg("error.badRequest"));
+        model.addAttribute("errorTitle", msg("error.405.title"));
+        model.addAttribute("errorMessage", msg("error.405.message"));
         return "error/error";
     }
 
